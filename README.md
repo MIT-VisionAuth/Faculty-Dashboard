@@ -1,4 +1,4 @@
-=====================================================
+=
         VisionAuth - Faculty Dashboard
         Smart Attendance Using Face Recognition
         MIT Academy of Engineering, Alandi, Pune
