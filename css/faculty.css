@@ -1,0 +1,18 @@
+/* Faculty-only additions; colours come from the shared theme tokens. */
+.stats.four { grid-template-columns: 1.35fr repeat(4, minmax(0, 1fr)); }
+.roll { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--s2); }
+.roll > div { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); border: 1px solid var(--border); border-radius: var(--r-sm); padding: 8px 10px; }
+.roll span { display: flex; flex-direction: column; min-width: 0; }
+.mark { min-width: 76px; min-height: 36px; border: 0; border-radius: var(--r-sm); font-weight: 600; }
+.mark.present { background: var(--ok-bg); color: var(--ok-fg); }
+.mark.absent { background: var(--bad-bg); color: var(--bad-fg); }
+.mark.leave { background: var(--info-bg); color: var(--info-fg); }
+.photo { max-height: 280px; border-radius: var(--r); margin-top: var(--s3); display: block; }
+.register th, .register td { text-align: center; padding: 6px 8px; white-space: nowrap; }
+.register th:first-child, .register td:first-child { text-align: left; position: sticky; left: 0; background: var(--card); }
+.tt { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--s3); }
+.tt .card { padding: var(--s3); }
+.tt .today { border-color: var(--primary); border-width: 2px; }
+.slot { display: block; border-left: 3px solid var(--primary); background: var(--primary-soft); border-radius: var(--r-sm); padding: 8px; margin-top: var(--s2); text-decoration: none; color: var(--text); }
+@media (max-width: 1100px) { .tt { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .tt { grid-template-columns: 1fr; } .stats.four { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
