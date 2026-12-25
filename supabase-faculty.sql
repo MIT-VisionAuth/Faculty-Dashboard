@@ -1,7 +1,3 @@
--- VisionAuth faculty tables. Review it, then run once in Supabase > SQL Editor.
--- Assumes students(prn text, full_name, college_email, division, batch, dataset_status)
--- and the storage bucket 'student-photos' from your registration portal.
-
 create or replace function public.is_faculty() returns boolean language sql stable as
 $$ select coalesce(auth.jwt() -> 'app_metadata' ->> 'role', '') = 'faculty' $$;
 
