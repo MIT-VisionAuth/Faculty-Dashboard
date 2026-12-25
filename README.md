@@ -63,24 +63,9 @@ Announcements, Profile and Settings
   attendance rules, and see the activity log.
 
 
-4. HOW TO RUN
--------------
-Method A: VS Code
-  1. Extract the zip file.
-  2. Open the Faculty-Dashboard folder in VS Code.
-  3. Install the "Live Server" extension.
-  4. Right-click index.html and select "Open with Live Server".
-
-Method B: Python
-  1. Extract the zip file.
-  2. Open a terminal inside the Faculty-Dashboard folder.
-  3. Run:  python -m http.server 5500
-  4. Open: http://localhost:5500
-
-Note: Double-clicking index.html will not work.
 
 
-5. HOW TO USE
+4. HOW TO USE
 -------------
 1. Open the dashboard and check the Overview page.
 2. Click "Take attendance".
@@ -96,7 +81,7 @@ CSV format for import:
     DEMO-2025-002,Absent
 
 
-6. FOLDER STRUCTURE
+5. FOLDER STRUCTURE
 -------------------
 Faculty-Dashboard/
   index.html      Main page
