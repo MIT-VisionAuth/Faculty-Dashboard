@@ -77,12 +77,3 @@ begin
   update students set dataset_status = p_status where prn::text = p_prn and teaches(division::text, batch::text);
   if not found then raise exception 'Not your student'; end if;
 end $$;
-
--- SETUP (edit, then run):
--- 1) Give a user the faculty role (they must sign in again afterwards):
---    update auth.users set raw_app_meta_data = raw_app_meta_data || '{"role":"faculty"}' where email = 'teacher@example.edu';
--- 2) Assign a class (division and batch must match the values in students):
---    insert into faculty_subjects (faculty_id, subject_id, code, name, short_name, division, batch)
---    select id, 'daa', 'AI301', 'Design and Analysis of Algorithms', 'DAA', 'A', null from auth.users where email = 'teacher@example.edu';
--- 3) Add timetable slots (weekday 1 = Monday):
---    insert into faculty_timetable select id, 'daa', 1, '10:30', '11:25', 'E-522' from auth.users where email = 'teacher@example.edu';
