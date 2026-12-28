@@ -1,36 +1,27 @@
 /* Application shell: sidebar, top bar, menus. Same behaviour as the student portal. */
 import { html, $, $$, prefs, initials } from './utils.js';
 import { paintIcons, set, icon } from './ui.js';
-import { startRouter, refresh } from './router.js';
-import { applyTheme, logout, signIn } from './auth.js';
+import { startRouter, refresh, hasUnsaved } from './router.js';
+import { logout, signIn } from './auth.js';
 import { db, ME, init, pending, demo } from './data.js';
 import { sb } from './api.js';
-import { overview } from './overview.js';
-import { takePage, recordsPage } from './attendance.js';
-import { studentsPage } from './students.js';
-import { timetablePage, requestsPage, datasetsPage, noticesPage } from './manage.js';
-import { reportsPage } from './reports.js';
+import { takePage } from './take.js';
+import { homePage } from './home.js';
+import { registerPage, studentsPage } from './register.js';
+import { requestsPage, noticesPage } from './manage.js';
 import { profilePage, settingsPage } from './settings.js';
 
-const NAV = [['overview', 'Home', 'house'], ['take', 'Take Attendance', 'scan-face'], ['records', 'Attendance Records', 'calendar-check'],
-  ['students', 'Students', 'users'], ['timetable', 'My Timetable', 'calendar-days'], ['requests', 'Student Requests', 'inbox'],
-  ['datasets', 'Face Datasets', 'shield-check'], ['reports', 'Reports', 'file-text'], ['notices', 'Announcements', 'megaphone']];
-const PAGES = { overview, take: takePage, records: recordsPage, students: studentsPage, timetable: timetablePage, requests: requestsPage,
-  datasets: datasetsPage, reports: reportsPage, notices: noticesPage, profile: profilePage, settings: settingsPage };
-const TITLES = { ...Object.fromEntries(NAV), profile: 'My Profile', settings: 'Settings', notifications: 'Notifications' };
+const NAV = [['home', 'Home', 'house'], ['attendance', 'Attendance', 'table'], ['students', 'Students', 'users'],
+  ['requests', 'Student Requests', 'inbox'], ['notices', 'Announcements', 'megaphone']];
+const PAGES = { home: homePage, take: takePage, attendance: registerPage, students: studentsPage, requests: requestsPage, notices: noticesPage, profile: profilePage, settings: settingsPage };
+const TITLES = { ...Object.fromEntries(NAV), profile: 'My Profile', settings: 'Settings' };
 const ROUTES = Object.fromEntries(Object.entries(PAGES).map(([id, render]) => [id, { title: TITLES[id], render }]));
-ROUTES.notifications = { title: 'Notifications', render: ({ el }) => {
-  const p = pending();
-  const items = [[p.requests.length, 'student requests waiting', 'requests'], [p.datasets.length, 'face datasets to review', 'datasets'], [p.drafts.length, 'draft sessions to finalise', 'records']].filter(i => i[0]);
-  set(el, html`<div class="page-head"><h1>Notifications</h1></div><section class="card">${items.length
-    ? html`<ul class="list">${items.map(([n, text, to]) => html`<li><a href="#/${to}">${n} ${text}</a></li>`)}</ul>` : html`<p class="muted">Nothing needs your attention.</p>`}</section>`);
-} };
 
 const shell = $('#shell');
 const sidebar = $('#sidebar');
 const mobile = matchMedia('(max-width: 900px)');
 
-set($('#nav'), html`${NAV.map(([id, label, ic]) => html`<li><a href="#/${id}" data-nav="${id}" data-tooltip="${label}">${icon(ic)}<span class="label">${label}</span></a></li>`)}`);
+set($('#nav'), html`${NAV.map(([id, label, ic]) => html`<li><a href="#/${id}" data-nav="${id}" data-tooltip="${label}">${icon(ic)}<span class="label">${label}</span>${id === 'requests' ? html`<span class="count" data-unread hidden></span>` : ''}</a></li>`)}`);
 
 /* Desktop: icons only, opening on hover or keyboard focus, unless pinned. Mobile: drawer. */
 let pinned = prefs.get('pinned', 'false') === 'true';
@@ -84,25 +75,28 @@ document.addEventListener('keydown', e => {
   if (shell.classList.contains('drawer-open')) { setDrawer(false); $('#menu-btn').focus(); }
 });
 
-$('#refresh-btn').addEventListener('click', async () => { if (!demo) await init(); await refresh(); badges(); });
+/* Reload data every 2 minutes, without interrupting typing, editing or an open panel. */
+setInterval(async () => {
+  if (shell.hidden || document.hidden || hasUnsaved() || document.querySelector('dialog[open]')
+    || document.activeElement?.matches('input, textarea, select') || [...document.querySelectorAll('#main input:not([type=search]), #main textarea')].some(f => f.value)) return;
+  try { if (!demo) await init(); const y = scrollY; await refresh(); scrollTo(0, y); badges(); }
+  catch (error) { console.warn('Auto refresh failed:', error.message); }
+}, 120000);
 $('#skip').addEventListener('click', e => { e.preventDefault(); $('#main').focus(); });
 function badges() {
-  const p = pending(), n = p.requests.length + p.datasets.length + p.drafts.length;
+  const n = pending().requests.length;
   $$('[data-unread]').forEach(el => { el.textContent = n; el.hidden = !n; });
 }
 window.addEventListener('va:changed', badges);
-window.addEventListener('va:theme', () => { if (/^#?\/?(overview)?$/.test(location.hash)) refresh(); });
 window.addEventListener('offline', () => { $('#offline').hidden = false; });
 window.addEventListener('online', () => { $('#offline').hidden = true; });
 $('#institution').textContent = window.VISIONAUTH_CONFIG.institution;
-applyTheme();
 
 /* Nothing is shown until the visitor is signed in with the faculty role. */
 async function allowed() {
   if (demo) return true;
   const { data } = await sb.auth.getUser();
   if (!data.user) return signIn();
-  if (data.user.app_metadata?.role !== 'faculty') return location.replace(window.VISIONAUTH_CONFIG.studentDashboardUrl);
   return true;
 }
 sb?.auth.onAuthStateChange(event => { if (event === 'SIGNED_OUT') signIn(); });
@@ -113,7 +107,7 @@ try {
     $('#sample-flag').hidden = !demo;
     $('#avatar').textContent = initials(ME.name);
     $('#who').textContent = ME.name;
-    set($('#context'), html`${ME.context.map(v => html`<li>${v}</li>`)}`);
+    $('#me-name').textContent = ME.name; $('#me-dept').textContent = ME.department;
     startRouter(ROUTES, (name, route) => {
       $$('[data-nav]').forEach(a => a.dataset.nav === name ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
       const title = route?.title || 'Not found';

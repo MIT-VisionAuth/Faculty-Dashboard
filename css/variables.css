@@ -1,11 +1,16 @@
 @font-face { font-family: 'Inter'; src: url('../assets/fonts/inter-latin-wght-normal.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
 @font-face { font-family: 'Inter'; src: url('../assets/fonts/inter-latin-ext-wght-normal.woff2') format('woff2'); font-weight: 100 900; font-display: swap; unicode-range: U+0100-02BA, U+20A0-20C0; }
 :root {
+  color-scheme: light;
   --font: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --navy: #2B2E38;
-  --gold: #D4AF37; --silver: #C9CCD6;
+  --navy: #2E2647; --gold: #B8922E; --silver: #BFC3CF;
   --r-sm: 6px; --r: 10px;
   --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px;
-  --side: 244px; --side-min: 68px; --top: 58px;
-  --ease: 180ms ease;
+  --side: 244px; --side-min: 68px; --top: 58px; --ease: 180ms ease;
+  --primary: #6D28D9; --primary-strong: #5B21B6; --primary-soft: #EFE9FB; --on-primary: #fff; --link: #5B21B6;
+  --bg: #E9EAEF; --side-bg: #DADCE4; --card: #FFFFFF; --text: #221F2E; --text-2: #555666; --border: #C6C9D4; --control: #777A89;
+  --success: #16A34A; --warning: #B7791F; --error: #DC2626;
+  --ok-bg: #E7F6EC; --ok-fg: #126B33; --warn-bg: #F9F0D8; --warn-fg: #755208; --bad-bg: #FDECEC; --bad-fg: #B01B1B;
+  --info-bg: #EFE9FB; --info-fg: #4C1D95; --mute-bg: #E4E5EB; --mute-fg: #4B4F5C;
+  --shadow: 0 1px 2px rgb(46 38 71 / .08); --shadow-lg: 0 12px 32px rgb(46 38 71 / .2);
 }

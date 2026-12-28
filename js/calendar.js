@@ -19,7 +19,7 @@ const short = f({ day: 'numeric', month: 'short', year: 'numeric' });
 const dayMonth = f({ day: 'numeric', month: 'short' });
 const month = f({ month: 'long', year: 'numeric' });
 const weekday = f({ weekday: 'short' });
-const stamp = f({ day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+const stamp = f({ hourCycle: 'h23', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
 export const fmtLong = iso => long.format(fromISO(iso));
 export const fmtDate = iso => (iso ? short.format(fromISO(iso.slice(0, 10))) : '—');
@@ -27,4 +27,4 @@ export const fmtDayMonth = iso => dayMonth.format(fromISO(iso));
 export const fmtMonth = key => month.format(fromISO(`${key}-01`));
 export const fmtWeekday = iso => weekday.format(fromISO(iso));
 export const fmtStamp = ts => (ts ? stamp.format(new Date(ts)) : '—');
-export const fmtTime = hm => { const [h, m] = hm.split(':').map(Number); return `${h % 12 || 12}:${pad(m)} ${h < 12 ? 'am' : 'pm'}`; };
+export const fmtTime = hm => hm.slice(0, 5);

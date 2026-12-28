@@ -13,7 +13,7 @@ export const BAND = {
 };
 export const STATUS = {
   present: { label: 'Present', mark: '1' }, absent: { label: 'Absent', mark: '0' },
-  leave: { label: 'Approved leave', mark: 'L' }, pending: { label: 'Pending', mark: '•' },
+  leave: { label: 'Approved leave', mark: 'P' }, pending: { label: 'Pending', mark: '•' },
   scheduled: { label: 'Scheduled', mark: '' }, cancelled: { label: 'Cancelled', mark: '–' },
   rescheduled: { label: 'Rescheduled', mark: '–' }, not_conducted: { label: 'Not conducted', mark: '–' }
 };

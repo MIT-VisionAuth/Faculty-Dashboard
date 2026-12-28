@@ -1,0 +1,108 @@
+/* Home: next lecture and the weekly schedule with each lecture's attendance state. */
+import { html, $ } from './utils.js';
+import { set, icon } from './ui.js';
+import { fmtTime, fmtDayMonth, fmtWeekday, todayISO, weekStart, addDays } from './calendar.js';
+import { PERIODS } from './periods.js';
+import { db, SUBJECTS, TIMETABLE, subject, roster, sessionId, weekday, holiday, classLabel, isExtra, editable } from './data.js';
+
+let week = 0, division = ''; // kept across automatic refreshes
+const lunch = PERIODS.find(p => p[2] === 'Lunch Break');
+const minutes = t => +t.slice(0, 2) * 60 + +t.slice(3, 5);
+const clock = () => new Date().toTimeString().slice(0, 5);
+const slots = date => (holiday(date) ? [] : [...(TIMETABLE[weekday(date)] || [])].sort((a, b) => a[1].localeCompare(b[1])));
+/* Face recognition happens in the Attendance Portal. */
+const portal = q => {
+  const c = q.subject && subject(q.subject);
+  const full = c ? { ...q, subject: c.code || c.id, dept: c.dept || '', year: c.year || '', division: c.division, batch: c.batch || '' } : q;
+  return `${window.VISIONAUTH_CONFIG.attendancePortalUrl}?${new URLSearchParams(full)}`;
+};
+const started = (date, start) => date < todayISO() || (date === todayISO() && start <= clock());
+const find = (date, [id, start]) => db.sessions.find(s => s.id === sessionId(date, id, start) && s.finalized);
+
+function nextLecture() {
+  for (let n = 0; n < 14; n++) {
+    const date = addDays(todayISO(), n);
+    const slot = slots(date).find(s => (n || s[2] > clock()) && !find(date, s));
+    if (slot) return { date, n, slot };
+  }
+}
+
+function banner(x) {
+  if (!x) return html`<section class="next"><h2>No lectures scheduled</h2></section>`;
+  const [id, start, end, room] = x.slot, c = subject(id), wait = minutes(start) - minutes(clock());
+  const when = x.n ? (x.n === 1 ? 'Tomorrow' : `${fmtWeekday(x.date)}, ${fmtDayMonth(x.date)}`)
+    : wait <= 0 ? 'Happening now' : wait < 60 ? `Happening next (in ${wait} mins)` : 'Later today';
+  return html`<section class="next" aria-label="Next lecture"><span class="next-tag">Next lecture</span>
+    <div><p class="when ${x.n || wait >= 60 ? '' : 'live'}">${when} · ${fmtTime(start)} to ${fmtTime(end)}</p><h2>${c.name}</h2>
+      <p class="meta">${c.type} · ${classLabel(c)} · Room ${room || 'not set'} · ${roster(id).length} students</p></div>
+    <div class="next-actions">${started(x.date, start)
+      ? html`<a class="btn btn-primary" href="${portal({ subject: id, date: x.date, start })}">${icon('scan-face')}Take attendance</a>`
+      : html`<button class="btn btn-primary" disabled title="Available when the lecture starts">${icon('scan-face')}Take attendance (from ${fmtTime(start)})</button>`}
+      <a class="btn" href="#/students?subject=${id}">View roster</a></div></section>`;
+}
+
+const who = c => `${c.short} · ${c.batch ? `Batch ${c.batch}` : `Div ${c.division}`}`;
+const present = s => { const m = Object.values(s.marks); return `${m.filter(v => v !== 'absent').length}/${m.length}`; };
+
+/* A marked lecture: dashed green while editable, solid green once locked. */
+function marked(s, extra) {
+  const c = subject(s.subjectId), open = editable(s);
+  const body = html`<strong>${who(c)}</strong><span>${extra ? 'Extra' : s.room} · ✓ ${present(s)}</span>`;
+  const cls = `slot done ${open ? 'open' : ''} ${extra ? 'extra' : ''}`;
+  return open ? html`<a class="${cls}" href="#/take?id=${encodeURIComponent(s.id)}" title="Editable for 36 hours. Select to correct.">${body}</a>`
+    : html`<div class="${cls}" title="Marked and confirmed">${body}</div>`;
+}
+
+function card(date, s, next) {
+  const [id, start, end, room] = s, done = find(date, s);
+  if (done) return marked(done);
+  const past = date < todayISO() || (date === todayISO() && end <= clock());
+  const isNext = next && next.date === date && next.slot === s;
+  return html`<div class="slot ${isNext ? 'next' : past ? 'pending' : ''}" title="${isNext ? 'Next session' : past ? 'Attendance pending' : ''}"><strong>${who(subject(id))}</strong><span>${room}${past ? ' · Pending' : ''}</span>
+    ${started(date, start) ? html`<a class="btn btn-small ${isNext ? 'btn-primary' : ''}" href="${portal({ subject: id, date, start })}">Take attendance</a>` : ''}</div>`;
+}
+
+export function homePage({ el }) {
+  function draw() {
+    const today = todayISO(), sunday = weekday(today) === 0;
+    const monday = addDays(weekStart(sunday ? addDays(today, 1) : today), week * 7);
+    const days = Array.from({ length: 6 }, (_, i) => addDays(monday, i));
+    const next = nextLecture(), mine = s => !division || subject(s[0]).division === division;
+    const cols = PERIODS.filter(p => p[2] !== ''); // includes lunch and short breaks
+    // column of a start time: the last teaching period that has begun by then
+    const col = t => Math.max(0, cols.findLastIndex(p => p[2] === undefined && p[0] <= t));
+    const left = $('.week-wrap', el)?.scrollLeft || 0;
+    set(el, html`${banner(next)}
+      <section class="schedule"><header><h2>Weekly schedule (${fmtDayMonth(days[0])} to ${fmtDayMonth(days[5])})</h2>
+        <button class="btn btn-small" data-week="-1" aria-label="Previous week">‹</button><button class="btn btn-small" data-week="1" aria-label="Next week">›</button>
+        <select id="division" aria-label="Division"><option value="">All my divisions</option>${[...new Set(SUBJECTS.map(s => s.division))].sort().map(d => html`<option value="${d}" ${d === division ? 'selected' : ''}>Division ${d}</option>`)}</select>
+        <span class="key"><i></i>Confirmed <i class="open"></i>Editable</span>
+        <a class="btn" href="${portal({ unscheduled: 1, date: today })}">+ Start unscheduled session</a></header>
+        <div class="week-wrap" tabindex="0" role="region" aria-label="Weekly schedule"><table class="wk-table">
+          <colgroup><col class="c-day">${cols.map(p => html`<col class="${p[2] ? 'c-break' : 'c-slot'}">`)}</colgroup>
+          <thead><tr><th scope="col">Day / Time</th>${cols.map(p => html`<th scope="col" data-start="${p[0]}">${fmtTime(p[0])}<small>${p[2] ? fmtTime(p[1]) : `to ${fmtTime(p[1])}`}</small></th>`)}</tr></thead>
+          <tbody>${days.map((d, row) => html`<tr class="${d === today ? 'today' : ''}"><th scope="row">${fmtWeekday(d)}<small>${holiday(d) || (d === today ? `Today, ${fmtDayMonth(d)}` : fmtDayMonth(d))}</small></th>${cols.map((p, n) => {
+            if (p[2]) return row ? '' : html`<td class="break" rowspan="6">${p[2].replace(' - ', ' ')}</td>`;
+            const here = t => col(t) === n;
+            return html`<td>${slots(d).filter(s => mine(s) && here(s[1])).map(s => card(d, s, next))}${db.sessions.filter(s => s.date === d && s.finalized && isExtra(s) && mine([s.subjectId]) && here(s.start)).map(s => marked(s, true))}</td>`;
+          })}</tr>`)}</tbody></table></div></section>`);
+    window.lucide?.createIcons();
+    // Columns up to 16:50 fill the width; later ones slide into view.
+    const wrap = $('.week-wrap', el), table = $('.wk-table', el);
+    const fit = () => {
+      const slotCount = cols.filter(p => !p[2]).length, breaks = cols.length - slotCount;
+      const fixed = 76 + 40 * breaks;
+      const unit = Math.max(96, (wrap.clientWidth - fixed) / 8);
+      table.querySelectorAll('col.c-slot').forEach(c => { c.style.width = `${unit}px`; });
+      table.style.width = `${fixed + unit * slotCount}px`;
+      // share the remaining screen height between the six days
+      const free = innerHeight - ($('tbody', table).getBoundingClientRect().top + scrollY) - ($('footer')?.offsetHeight || 36) - 16;
+      table.style.setProperty('--row', `${Math.max(58, Math.floor(free / 6))}px`);
+    };
+    fit(); wrap.scrollLeft = left;
+  }
+  el.addEventListener('click', e => { const b = e.target.closest('[data-week]'); if (b) { week += +b.dataset.week; draw(); $(`[data-week="${b.dataset.week}"]`, el).focus(); } });
+  el.addEventListener('change', e => { if (e.target.id === 'division') { division = e.target.value; draw(); } });
+  const timer = setInterval(() => { if (!el.isConnected || !$('.wk-table', el)) return clearInterval(timer); if (!el.contains(document.activeElement)) draw(); }, 60000);
+  draw();
+}
