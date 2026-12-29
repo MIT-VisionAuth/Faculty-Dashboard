@@ -4,7 +4,7 @@ window.VISIONAUTH_CONFIG = Object.freeze({
   supabaseKey: 'sb_publishable_gM7udafTBhkhKyHwQdRLYQ_FXDV546H',
   loginUrl: '../Signup-in-Page/',
   studentDashboardUrl: '../Student-Dashboard/',
-  attendancePortalUrl: '../Attendance-Portal/', // face recognition
+  attendancePortalUrl: 'http://127.0.0.1:8000/', // face recognition
   demoMode: true, // true: fictional data, no sign-in. false: Supabase (run supabase-faculty.sql first)
   institution: 'MIT Academy of Engineering, Alandi, Pune',
   appVersion: '2.0.0'

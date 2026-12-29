@@ -38,3 +38,7 @@
 .lesson.off strong { text-decoration: line-through; color: var(--text-2); }
 .lesson.next-lesson strong { color: var(--link); }
 .tt-empty { color: var(--text-2); }
+
+.take-panel { margin: 1rem 0; background: #fff; border: 1px solid #c9ccd6; border-top: 3px solid #b8912f; border-radius: .75rem; overflow: hidden; }
+.take-panel header { display: flex; justify-content: space-between; align-items: center; padding: .6rem 1rem; }
+.take-frame { display: block; width: 100%; height: 80vh; min-height: 520px; border: 0; }

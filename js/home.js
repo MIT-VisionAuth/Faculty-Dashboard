@@ -3,7 +3,8 @@ import { html, $ } from './utils.js';
 import { set, icon } from './ui.js';
 import { fmtTime, fmtDayMonth, fmtWeekday, todayISO, weekStart, addDays } from './calendar.js';
 import { PERIODS } from './periods.js';
-import { db, SUBJECTS, TIMETABLE, subject, roster, sessionId, weekday, holiday, classLabel, isExtra, editable } from './data.js';
+import { openPanel } from './panel.js';
+import { db, init, demo, SUBJECTS, TIMETABLE, subject, roster, sessionId, weekday, holiday, classLabel, isExtra, editable } from './data.js';
 
 let week = 0, division = ''; // kept across automatic refreshes
 const lunch = PERIODS.find(p => p[2] === 'Lunch Break');
@@ -13,7 +14,7 @@ const slots = date => (holiday(date) ? [] : [...(TIMETABLE[weekday(date)] || [])
 /* Face recognition happens in the Attendance Portal. */
 const portal = q => {
   const c = q.subject && subject(q.subject);
-  const full = c ? { ...q, subject: c.code || c.id, dept: c.dept || '', year: c.year || '', division: c.division, batch: c.batch || '' } : q;
+  const full = c ? { ...q, subject: c.code || c.id, name: c.name, dept: c.dept || '', year: c.year || '', division: c.division, batch: c.batch || '' } : q;
   return `${window.VISIONAUTH_CONFIG.attendancePortalUrl}?${new URLSearchParams(full)}`;
 };
 const started = (date, start) => date < todayISO() || (date === todayISO() && start <= clock());
@@ -72,8 +73,10 @@ export function homePage({ el }) {
     // column of a start time: the last teaching period that has begun by then
     const col = t => Math.max(0, cols.findLastIndex(p => p[2] === undefined && p[0] <= t));
     const left = $('.week-wrap', el)?.scrollLeft || 0;
-    set(el, html`${banner(next)}
-      <section class="schedule"><header><h2>Weekly schedule (${fmtDayMonth(days[0])} to ${fmtDayMonth(days[5])})</h2>
+    // three boxes, so redrawing the banner and timetable never reloads the camera in the middle
+    if (!$('[data-banner]', el)) set(el, html`<div data-banner></div><div data-take></div><div data-sched></div>`);
+    set($('[data-banner]', el), banner(next));
+    set($('[data-sched]', el), html`<section class="schedule"><header><h2>Weekly schedule (${fmtDayMonth(days[0])} to ${fmtDayMonth(days[5])})</h2>
         <button class="btn btn-small" data-week="-1" aria-label="Previous week">‹</button><button class="btn btn-small" data-week="1" aria-label="Next week">›</button>
         <select id="division" aria-label="Division"><option value="">All my divisions</option>${[...new Set(SUBJECTS.map(s => s.division))].sort().map(d => html`<option value="${d}" ${d === division ? 'selected' : ''}>Division ${d}</option>`)}</select>
         <span class="key"><i></i>Confirmed <i class="open"></i>Editable</span>
@@ -101,6 +104,17 @@ export function homePage({ el }) {
     };
     fit(); wrap.scrollLeft = left;
   }
+  el.addEventListener('click', e => {
+    const a = e.target.closest('a[href]');
+    if (!a?.getAttribute('href').startsWith(window.VISIONAUTH_CONFIG.attendancePortalUrl)) return;
+    e.preventDefault();
+    openPanel($('[data-take]', el), Object.fromEntries(new URL(a.href).searchParams));
+  });
+  const saved = async () => {
+    if (!el.isConnected) return window.removeEventListener('va:saved', saved);
+    try { if (!demo) await init(); draw(); } catch (error) { console.warn('Refresh failed:', error.message); }
+  };
+  window.addEventListener('va:saved', saved);
   el.addEventListener('click', e => { const b = e.target.closest('[data-week]'); if (b) { week += +b.dataset.week; draw(); $(`[data-week="${b.dataset.week}"]`, el).focus(); } });
   el.addEventListener('change', e => { if (e.target.id === 'division') { division = e.target.value; draw(); } });
   const timer = setInterval(() => { if (!el.isConnected || !$('.wk-table', el)) return clearInterval(timer); if (!el.contains(document.activeElement)) draw(); }, 60000);

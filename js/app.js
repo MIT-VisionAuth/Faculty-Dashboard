@@ -77,7 +77,7 @@ document.addEventListener('keydown', e => {
 
 /* Reload data every 2 minutes, without interrupting typing, editing or an open panel. */
 setInterval(async () => {
-  if (shell.hidden || document.hidden || hasUnsaved() || document.querySelector('dialog[open]')
+  if (shell.hidden || document.hidden || document.querySelector('.take-frame') || hasUnsaved() || document.querySelector('dialog[open]')
     || document.activeElement?.matches('input, textarea, select') || [...document.querySelectorAll('#main input:not([type=search]), #main textarea')].some(f => f.value)) return;
   try { if (!demo) await init(); const y = scrollY; await refresh(); scrollTo(0, y); badges(); }
   catch (error) { console.warn('Auto refresh failed:', error.message); }
