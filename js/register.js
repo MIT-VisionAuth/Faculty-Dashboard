@@ -22,13 +22,16 @@ export function registerPage({ el }) {
     const list = all.filter(s => !month || monthKey(s.date) === month);
     set(el, html`${pageHead('Attendance', '1 present, 0 absent, P approved leave (hover to see why). Underlined dates can still be corrected (36 hours). Gold marks an extra lecture.')}
       <div class="toolbar">${picker()}<select id="month" aria-label="Period">${months.map(m => html`<option value="${m}" ${m === month ? 'selected' : ''}>${fmtMonth(m)}</option>`)}<option value="" ${month ? '' : 'selected'}>Full semester</option></select><button class="btn" id="csv">Download CSV</button></div>
-      ${list.length ? html`<div class="register" tabindex="0" role="region" aria-label="Attendance register"><table><thead><tr><th scope="col">PRN</th>${list.map(s => html`<th scope="col" class="${isExtra(s) ? 'extra' : ''}" title="${isExtra(s) ? 'Extra lecture' : ''}">${editable(s) ? html`<a href="#/take?id=${encodeURIComponent(s.id)}" title="Correct this lecture">${fmtDayMonth(s.date)}<small>${fmtTime(s.start)}</small></a>` : html`${fmtDayMonth(s.date)}<small>${fmtTime(s.start)}</small>`}</th>`)}<th scope="col" class="sum month">This Month</th><th scope="col" class="sum all">Overall</th></tr></thead>
-        <tbody>${roster(current()).map(st => html`<tr><th scope="row" title="${st.name}">${st.prn}</th>${list.map(s => {
+      ${list.length ? html`<div class="register" tabindex="0" role="region" aria-label="Attendance register"><table><thead><tr><th scope="col">PRN</th><th scope="col" class="name">Name</th>${list.map(s => html`<th scope="col" class="${isExtra(s) ? 'extra' : ''}" title="${isExtra(s) ? 'Extra lecture' : ''}">${editable(s) ? html`<a href="#/take?id=${encodeURIComponent(s.id)}" title="Correct this lecture">${fmtDayMonth(s.date)}<small>${fmtTime(s.start)}</small></a>` : html`${fmtDayMonth(s.date)}<small>${fmtTime(s.start)}</small>`}</th>`)}<th scope="col" class="sum month">This Month</th><th scope="col" class="sum all">Overall</th></tr></thead>
+        <tbody>${roster(current()).map(st => html`<tr><th scope="row" title="${st.prn}"><span class="prn-full">${st.prn}</span><span class="prn-short">…${st.prn.slice(-4)}</span></th><td class="name" title="${st.name}">${st.name}</td>${list.map(s => {
           const status = s.marks[st.prn], [mark, label] = CELL[status] || ['–', 'No record'];
           const tip = status === 'leave' ? s.notes?.[st.prn] || 'Approved leave' : label;
           return html`<td class="r-${status} ${isExtra(s) ? 'extra' : ''}" title="${tip}" aria-label="${label}: ${tip}" ${status === 'leave' ? 'tabindex="0"' : ''}>${mark}</td>`;
         })}<td class="sum month">${monthPercent(st.prn)}</td><td class="sum all ${stats(st.prn, current()).status}">${overall(stats(st.prn, current()))}</td></tr>`)}</tbody></table></div>` : empty('calendar-x', 'No lectures recorded', 'Finalised sessions for this subject appear here.')}`);
-    const box = $('.register', el); if (box) box.scrollLeft = box.scrollWidth; // newest dates first in view
+    const box = $('.register', el); if (!box) return;
+    box.style.setProperty('--prn-w', `${$('th', box).offsetWidth}px`); // the name column sticks right after the PRN
+    // wide screens open at the newest dates; phones open at the names
+    box.scrollLeft = matchMedia('(max-width: 700px)').matches ? 0 : box.scrollWidth;
   }
   el.addEventListener('click', e => {
     if (!e.target.closest('#csv')) return;

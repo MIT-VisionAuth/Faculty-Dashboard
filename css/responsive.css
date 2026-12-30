@@ -99,3 +99,23 @@
 
 @media (max-width: 640px) { .footer { flex-wrap: wrap; justify-content: center; text-align: center; gap: 2px; padding: 6px var(--s3); } }
 @media print { .footer { display: none !important; } }
+
+/* Create session: top-right corner of the timetable */
+.schedule header .create-session { margin-left: auto; }
+
+/* Register: name column beside the PRN */
+.register .name { position: sticky; left: var(--prn-w, 120px); z-index: 1; min-width: 160px; text-align: left; background: var(--side-bg); }
+.register td.name { font-weight: 500; }
+.register thead th.name { z-index: 2; }
+.register .prn-short { display: none; }
+
+/* Phones: only the short PRN stays fixed; name and totals scroll with the dates */
+@media (max-width: 700px) {
+  .register .prn-full { display: none; }
+  .register .prn-short { display: inline; }
+  .register th, .register td { padding: 6px 7px; }
+  .register td.name { position: static; min-width: 130px; max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
+  .register td.sum.month, .register td.sum.all { position: static; }
+  .register thead th.name.name { left: auto; z-index: 1; }
+  .register thead th.sum.month, .register thead th.sum.all { right: auto; z-index: 1; }
+}

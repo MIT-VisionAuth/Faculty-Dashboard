@@ -4,23 +4,33 @@ import { PERIODS } from './periods.js';
 import { addDays, todayISO, fromISO } from './calendar.js';
 import { sb, check } from './api.js';
 
-const KEY = 'va.faculty.v5';
+const KEY = 'va.faculty.v6';
 export const demo = window.VISIONAUTH_CONFIG.demoMode;
 export const HOLIDAYS = { '01-26': 'Republic Day', '08-15': 'Independence Day', '10-02': 'Gandhi Jayanti', '12-25': 'Christmas' };
 export const holiday = date => HOLIDAYS[date.slice(5)];
 const DEPARTMENT = 'Computer Science and Engineering (Artificial Intelligence and Machine Learning)';
-export let ME = { name: 'Faculty SS', first: 'Professor', email: 'faculty.ss@example.edu', department: DEPARTMENT, designation: 'Assistant Professor' };
+export let ME = { name: 'Dr. Anjali Deshpande', first: 'Dr. Deshpande', email: 'anjali.deshpande@example.edu', department: DEPARTMENT, designation: 'Assistant Professor' };
 export let SUBJECTS = [
-  { id: 'daa', code: 'DEMO-AI301', name: 'Design and Analysis of Algorithms', short: 'DAA', type: 'Theory', division: 'A' },
-  { id: 'daal', code: 'DEMO-AI311', name: 'DAA Laboratory', short: 'DAA Lab', type: 'Practical', division: 'A', batch: 'A3' },
-  { id: 'ml', code: 'DEMO-AI302', name: 'Machine Learning', short: 'ML', type: 'Theory', division: 'B' }
+  { id: 'fy1', code: 'DEMO-FY101', name: 'Engineering Mathematics I', short: 'EM', type: 'Theory', year: 'FY', dept: 'CSE(AIML)', division: 'A' },
+  { id: 'fy2', code: 'DEMO-FY102', name: 'Programming in C', short: 'PC', type: 'Theory', year: 'FY', dept: 'CSE(AIML)', division: 'A' },
+  { id: 'fy3', code: 'DEMO-FY103', name: 'Engineering Physics', short: 'PHY', type: 'Theory', year: 'FY', dept: 'CSE(AIML)', division: 'A' },
+  { id: 'sy1', code: 'DEMO-AI201', name: 'Data Structures', short: 'DS', type: 'Theory', year: 'SY', dept: 'CSE(AIML)', division: 'A' },
+  { id: 'sy2', code: 'DEMO-AI202', name: 'Discrete Mathematics', short: 'DM', type: 'Theory', year: 'SY', dept: 'CSE(AIML)', division: 'A' },
+  { id: 'sy3', code: 'DEMO-AI203', name: 'Object Oriented Programming', short: 'OOP', type: 'Theory', year: 'SY', dept: 'CSE(AIML)', division: 'A' },
+  { id: 'daa', code: 'DEMO-AI301', name: 'Design and Analysis of Algorithms', short: 'DAA', type: 'Theory', year: 'TY', dept: 'CSE(AIML)', division: 'A' },
+  { id: 'ml', code: 'DEMO-AI302', name: 'Machine Learning', short: 'ML', type: 'Theory', year: 'TY', dept: 'CSE(AIML)', division: 'A' },
+  { id: 'cn', code: 'DEMO-AI303', name: 'Computer Networks', short: 'CN', type: 'Theory', year: 'TY', dept: 'CSE(AIML)', division: 'A' },
+  { id: 'ly1', code: 'DEMO-AI401', name: 'Deep Learning', short: 'DL', type: 'Theory', year: 'LY', dept: 'CSE(AIML)', division: 'A' },
+  { id: 'ly2', code: 'DEMO-AI402', name: 'Natural Language Processing', short: 'NLP', type: 'Theory', year: 'LY', dept: 'CSE(AIML)', division: 'A' },
+  { id: 'ly3', code: 'DEMO-AI403', name: 'Cloud Computing', short: 'CC', type: 'Theory', year: 'LY', dept: 'CSE(AIML)', division: 'A' }
 ];
 export let TIMETABLE = { // weekday -> [subject, start, end, room]
-  1: [['daa', '10:30', '11:25', 'E-522'], ['ml', '13:15', '14:10', 'E-518']],
-  3: [['ml', '09:25', '10:20', 'E-518']],
-  4: [['daa', '08:30', '09:25', 'E-522']],
-  2: [['daal', '13:15', '15:05', 'E324']],
-  5: [['daa', '10:30', '11:25', 'E-522']]
+  1: [['daa', '10:30', '11:25', 'E-522'], ['sy1', '13:15', '14:10', 'E-418'], ['fy1', '15:10', '16:00', 'E-101']],
+  2: [['ml', '09:25', '10:20', 'E-518'], ['ly1', '13:15', '14:10', 'E-618']],
+  3: [['cn', '08:30', '09:25', 'E-520'], ['sy2', '10:30', '11:25', 'E-418'], ['fy2', '14:10', '15:05', 'E-102']],
+  4: [['daa', '08:30', '09:25', 'E-522'], ['ly2', '12:20', '13:15', 'E-618'], ['sy3', '15:10', '16:00', 'E-420']],
+  5: [['ml', '10:30', '11:25', 'E-518'], ['fy3', '13:15', '14:10', 'E-103'], ['ly3', '14:10', '15:05', 'E-620']],
+  6: [['cn', '09:25', '10:20', 'E-520']]
 };
 const NAMES = ['Aarav Kulkarni', 'Aditi Sharma', 'Akash Pawar', 'Ananya Iyer', 'Arjun Mehta', 'Bhavna Shinde', 'Chinmay Joshi', 'Diya Nair', 'Eshan Gupta', 'Farhan Shaikh', 'Gauri Deshmukh', 'Harsh Jadhav', 'Isha Kapoor', 'Jay More', 'Kavya Reddy', 'Kunal Bhosale', 'Manasi Gokhale', 'Neel Sawant', 'Ojas Kale', 'Pooja Chavan', 'Pranav Rane', 'Riya Thakur', 'Rohan Salunkhe', 'Sakshi Wagh', 'Sanika Phadke', 'Tanmay Dixit', 'Tanvi Mane', 'Uday Gaikwad', 'Vedant Apte', 'Zoya Khan'];
 
@@ -31,11 +41,11 @@ export const editable = s => Date.now() - Date.parse(s.takenAt) < 36 * 3600e3;
 export const isExtra = s => s.extra ?? !(TIMETABLE[weekday(s.date)] || []).some(x => x[0] === s.subjectId && x[1] === s.start);
 export const inClass = (s, c) => s.division === c.division && s.year === c.year && s.dept === c.dept && (!c.batch || s.batch === c.batch);
 export const roster = id => db.students.filter(s => inClass(s, subject(id)));
-export const classLabel = c => `Division ${c.division}${c.batch ? ` · Batch ${c.batch}` : ''}`;
+export const classLabel = c => `${c.year ? `${c.year} · ` : ''}Division ${c.division}${c.batch ? ` · Batch ${c.batch}` : ''}`;
 
 function seed() {
   const students = NAMES.map((name, i) => ({
-    prn: `DEMO-2025-${String(i + 1).padStart(3, '0')}`, roll: i + 1, name, division: i < 20 ? 'A' : 'B', batch: i < 20 ? `A${1 + (i % 3)}` : 'B1',
+    prn: `DEMO-2025-${String(i + 1).padStart(3, '0')}`, roll: i + 1, name, year: ['FY', 'SY', 'TY', 'LY'][i % 4], dept: 'CSE(AIML)', division: 'A', batch: `A${1 + (i % 3)}`,
     email: `${name.toLowerCase().replace(' ', '.')}@example.edu`
   }));
   const sessions = [], today = todayISO();

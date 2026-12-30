@@ -1,6 +1,6 @@
 /* Home: next lecture and the weekly schedule with each lecture's attendance state. */
 import { html, $ } from './utils.js';
-import { set, icon } from './ui.js';
+import { set, icon, dialog } from './ui.js';
 import { fmtTime, fmtDayMonth, fmtWeekday, todayISO, weekStart, addDays } from './calendar.js';
 import { PERIODS } from './periods.js';
 import { openPanel } from './panel.js';
@@ -15,9 +15,12 @@ const slots = date => (holiday(date) ? [] : [...(TIMETABLE[weekday(date)] || [])
 const portal = q => {
   const c = q.subject && subject(q.subject);
   const full = c ? { ...q, subject: c.code || c.id, name: c.name, dept: c.dept || '', year: c.year || '', division: c.division, batch: c.batch || '' } : q;
+  if (demo) full.demo = '1'; // the portal must not write demo lectures to Supabase
   return `${window.VISIONAUTH_CONFIG.attendancePortalUrl}?${new URLSearchParams(full)}`;
 };
-const started = (date, start) => date < todayISO() || (date === todayISO() && start <= clock());
+// Demo mode has no time rule. Live mode: a lecture can be marked once it has started.
+const started = (date, start) => demo || date < todayISO() || (date === todayISO() && start <= clock());
+const markDate = date => (date > todayISO() ? todayISO() : date); // attendance is never dated in the future
 const find = (date, [id, start]) => db.sessions.find(s => s.id === sessionId(date, id, start) && s.finalized);
 
 function nextLecture() {
@@ -37,7 +40,7 @@ function banner(x) {
     <div><p class="when ${x.n || wait >= 60 ? '' : 'live'}">${when} · ${fmtTime(start)} to ${fmtTime(end)}</p><h2>${c.name}</h2>
       <p class="meta">${c.type} · ${classLabel(c)} · Room ${room || 'not set'} · ${roster(id).length} students</p></div>
     <div class="next-actions">${started(x.date, start)
-      ? html`<a class="btn btn-primary" href="${portal({ subject: id, date: x.date, start })}">${icon('scan-face')}Take attendance</a>`
+      ? html`<a class="btn btn-primary" href="${portal({ subject: id, date: markDate(x.date), start })}">${icon('scan-face')}Take attendance</a>`
       : html`<button class="btn btn-primary" disabled title="Available when the lecture starts">${icon('scan-face')}Take attendance (from ${fmtTime(start)})</button>`}
       <a class="btn" href="#/students?subject=${id}">View roster</a></div></section>`;
 }
@@ -60,7 +63,35 @@ function card(date, s, next) {
   const past = date < todayISO() || (date === todayISO() && end <= clock());
   const isNext = next && next.date === date && next.slot === s;
   return html`<div class="slot ${isNext ? 'next' : past ? 'pending' : ''}" title="${isNext ? 'Next session' : past ? 'Attendance pending' : ''}"><strong>${who(subject(id))}</strong><span>${room}${past ? ' · Pending' : ''}</span>
-    ${started(date, start) ? html`<a class="btn btn-small ${isNext ? 'btn-primary' : ''}" href="${portal({ subject: id, date, start })}">Take attendance</a>` : ''}</div>`;
+    ${started(date, start) ? html`<a class="btn btn-small ${isNext ? 'btn-primary' : ''}" href="${portal({ subject: id, date: markDate(date), start })}">Take attendance</a>` : ''}</div>`;
+}
+
+/* Extra lecture: any time of day, outside the timetable. */
+function createSession(box) {
+  const date = todayISO(), periods = PERIODS.filter(p => p[2] === undefined);
+  // periods not already used by this class today, by the timetable or by a saved lecture
+  const free = id => periods.filter(([t]) => !slots(date).some(s => s[0] === id && s[1] === t)
+    && !db.sessions.some(s => s.finalized && s.date === date && s.subjectId === id && s.start === t));
+  const d = dialog({
+    title: 'Create session',
+    body: html`<p class="muted">Extra lecture for today, ${fmtDayMonth(date)}.</p>
+      <div class="field"><label for="x-class">Class</label><select id="x-class">${SUBJECTS.map(s => html`<option value="${s.id}">${s.name} (${classLabel(s)})</option>`)}</select></div>
+      <div class="field"><label for="x-start">Period</label><select id="x-start"></select></div>`,
+    footer: html`<button class="btn" data-close>Cancel</button><button class="btn btn-primary" data-start-extra>Take attendance</button>`
+  });
+  const cls = $('#x-class', d.el), time = $('#x-start', d.el), go = $('[data-start-extra]', d.el);
+  const fill = () => {
+    const list = free(cls.value), now = list.filter(([t]) => t <= clock()).at(-1) || list[0];
+    set(time, html`${list.map(([t, end]) => html`<option value="${t}" ${t === now[0] ? 'selected' : ''}>${fmtTime(t)} to ${fmtTime(end)}</option>`)}`);
+    go.disabled = !list.length;
+  };
+  cls.addEventListener('change', fill);
+  go.addEventListener('click', () => {
+    const q = { subject: cls.value, date, start: time.value, extra: '1' };
+    d.close();
+    openPanel(box, Object.fromEntries(new URL(portal(q)).searchParams));
+  });
+  fill();
 }
 
 export function homePage({ el }) {
@@ -80,7 +111,7 @@ export function homePage({ el }) {
         <button class="btn btn-small" data-week="-1" aria-label="Previous week">‹</button><button class="btn btn-small" data-week="1" aria-label="Next week">›</button>
         <select id="division" aria-label="Division"><option value="">All my divisions</option>${[...new Set(SUBJECTS.map(s => s.division))].sort().map(d => html`<option value="${d}" ${d === division ? 'selected' : ''}>Division ${d}</option>`)}</select>
         <span class="key"><i></i>Confirmed <i class="open"></i>Editable</span>
-        <a class="btn" href="${portal({ unscheduled: 1, date: today })}">+ Start unscheduled session</a></header>
+        <button type="button" class="btn btn-primary create-session" data-create>+ Create session</button></header>
         <div class="week-wrap" tabindex="0" role="region" aria-label="Weekly schedule"><table class="wk-table">
           <colgroup><col class="c-day">${cols.map(p => html`<col class="${p[2] ? 'c-break' : 'c-slot'}">`)}</colgroup>
           <thead><tr><th scope="col">Day / Time</th>${cols.map(p => html`<th scope="col" data-start="${p[0]}">${fmtTime(p[0])}<small>${p[2] ? fmtTime(p[1]) : `to ${fmtTime(p[1])}`}</small></th>`)}</tr></thead>
@@ -110,6 +141,7 @@ export function homePage({ el }) {
     e.preventDefault();
     openPanel($('[data-take]', el), Object.fromEntries(new URL(a.href).searchParams));
   });
+  el.addEventListener('click', e => { if (e.target.closest('[data-create]')) createSession($('[data-take]', el)); });
   const saved = async () => {
     if (!el.isConnected) return window.removeEventListener('va:saved', saved);
     try { if (!demo) await init(); draw(); } catch (error) { console.warn('Refresh failed:', error.message); }
