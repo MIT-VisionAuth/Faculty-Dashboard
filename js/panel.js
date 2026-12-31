@@ -12,7 +12,7 @@ export function openPanel(box, params) {
   const url = new URL(portal); url.searchParams.set('embed', '1');
   box.innerHTML = `<section class="take-panel" aria-label="Take attendance">
     <header><div><h2>Take attendance</h2><p class="muted small" data-lecture></p></div><button type="button" class="btn btn-small" data-close>Close camera</button></header>
-    <iframe class="take-frame" title="Attendance camera" allow="camera"></iframe></section>`;
+    <iframe class="take-frame" title="Attendance camera" allow="camera; local-network-access; loopback-network"></iframe></section>`;
   frame = box.querySelector('iframe');
   box.querySelector('[data-lecture]').textContent = [params.name, params.year, params.division && `Division ${params.division}`,
     params.batch && `Batch ${params.batch}`, params.date, params.start].filter(Boolean).join(' · ');
